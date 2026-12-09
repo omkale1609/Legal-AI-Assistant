@@ -10,7 +10,12 @@ from pydantic import BaseModel
 from groq import AsyncGroq, APIError
 
 from app.config import APP_NAME
-from app.rag import process_document, retrieve_documents
+from app.rag import (
+    process_document,
+    retrieve_documents,
+    list_uploaded_documents,
+    delete_document
+)
 
 
 # Load environment variables
@@ -71,6 +76,33 @@ async def health():
     return {
         "status": "healthy",
         "application": APP_NAME
+    }
+    
+@app.get("/documents")
+async def get_documents():
+
+    documents = list_uploaded_documents()
+
+    return {
+        "total_documents": len(documents),
+        "documents": documents
+    }
+
+
+@app.delete("/documents/{filename}")
+async def remove_document(filename: str):
+
+    deleted = delete_document(filename)
+
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found."
+        )
+
+    return {
+        "message": "Document deleted successfully.",
+        "filename": filename
     }
 
 

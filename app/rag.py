@@ -1,5 +1,6 @@
 
 import uuid
+import hashlib
 from pathlib import Path
 from io import BytesIO
 
@@ -11,6 +12,9 @@ from docx import Document
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+
+def calculate_file_hash(file_content):
+    return hashlib.sha256(file_content).hexdigest()
 
 # --------------------------------------------------
 # 1. PROJECT PATHS
@@ -128,6 +132,18 @@ def process_document(filename, file_content):
             "No readable text found in the document. "
             "The PDF may be scanned or empty."
         )
+        
+        # Generate document hash
+    file_hash = calculate_file_hash(file_content)
+
+    # Check whether document already exists
+    existing = collection.get(
+        where={"file_hash": file_hash},
+        include=["metadatas"]
+    )
+
+    if existing["ids"]:
+        raise ValueError("This document has already been uploaded.")
 
     documents = []
     metadatas = []
@@ -146,7 +162,8 @@ def process_document(filename, file_content):
             metadatas.append({
                 "source": Path(filename).name,
                 "page": page_data["page"],
-                "chunk": chunk_index
+                "chunk": chunk_index,
+                "file_hash": file_hash
             })
 
             ids.append(str(uuid.uuid4()))
@@ -156,7 +173,17 @@ def process_document(filename, file_content):
         raise ValueError(
             "No text chunks were generated."
         )
+    file_hash = calculate_file_hash(file_content)
 
+    existing = collection.get(
+        where={"file_hash": file_hash},
+        include=["metadatas"]
+)
+
+    if existing["ids"]:
+        raise ValueError("This document has already been uploaded.")
+    
+    
     # Store document chunks in ChromaDB
     collection.add(
         documents=documents,
@@ -220,3 +247,59 @@ def retrieve_documents(question, top_k=4):
 def get_document_count():
 
     return collection.count()
+
+def list_uploaded_documents():
+
+    results = collection.get(
+        include=["metadatas"]
+    )
+
+    documents = {}
+
+    for metadata in results["metadatas"]:
+
+        if not metadata:
+            continue
+
+        filename = metadata.get("source", "Unknown")
+        page = metadata.get("page", 0)
+
+        if filename not in documents:
+            documents[filename] = {
+                "filename": filename,
+                "pages": set(),
+                "total_chunks": 0
+            }
+
+        documents[filename]["total_chunks"] += 1
+
+        if page:
+            documents[filename]["pages"].add(page)
+
+    output = []
+
+    for filename, details in documents.items():
+        output.append({
+            "filename": filename,
+            "total_pages": len(details["pages"]),
+            "total_chunks": details["total_chunks"]
+        })
+
+    return output
+
+
+def delete_document(filename: str):
+
+    results = collection.get(
+        where={"source": filename},
+        include=["metadatas"]
+    )
+
+    ids = results["ids"]
+
+    if not ids:
+        return False
+
+    collection.delete(ids=ids)
+
+    return True
