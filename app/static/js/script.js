@@ -1,0 +1,1 @@
+console.log("AI Legal Assistant loaded successfully!");

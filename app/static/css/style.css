@@ -1,0 +1,137 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6fb;
+    color: #17243b;
+}
+
+.navbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 22px 8%;
+    background: #101d35;
+}
+
+.logo {
+    font-size: 25px;
+    font-weight: bold;
+    color: white;
+}
+
+.nav-links a {
+    color: white;
+    text-decoration: none;
+    margin-left: 25px;
+}
+
+.hero {
+    min-height: 85vh;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 50px;
+    padding: 70px 10%;
+}
+
+.hero-content {
+    max-width: 600px;
+}
+
+.tag {
+    color: #6655cf;
+    font-weight: bold;
+    letter-spacing: 2px;
+    font-size: 12px;
+}
+
+h1 {
+    font-size: 52px;
+    line-height: 1.2;
+    margin: 25px 0;
+}
+
+h1 span {
+    color: #6655cf;
+}
+
+.hero-content p {
+    font-size: 17px;
+    color: #647086;
+    line-height: 1.8;
+}
+
+.hero-buttons {
+    margin-top: 30px;
+}
+
+.btn-primary,
+.btn-secondary {
+    display: inline-block;
+    padding: 14px 23px;
+    border-radius: 8px;
+    text-decoration: none;
+    margin-right: 10px;
+    font-weight: bold;
+}
+
+.btn-primary {
+    background: #6655cf;
+    color: white;
+}
+
+.btn-secondary {
+    background: white;
+    color: #26344d;
+    border: 1px solid #dce1eb;
+}
+
+.hero-card {
+    background: white;
+    padding: 35px;
+    width: 340px;
+    border-radius: 18px;
+    box-shadow: 0 15px 40px rgba(0,0,0,0.08);
+}
+
+.card-icon {
+    font-size: 45px;
+    margin-bottom: 20px;
+}
+
+.hero-card h2 {
+    margin-bottom: 12px;
+}
+
+.hero-card p {
+    color: #647086;
+    line-height: 1.6;
+    margin-bottom: 20px;
+}
+
+.feature {
+    padding: 12px 0;
+    border-top: 1px solid #edf0f5;
+    color: #34435b;
+}
+
+@media(max-width: 800px) {
+    .hero {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    h1 {
+        font-size: 38px;
+    }
+
+    .hero-card {
+        width: 100%;
+    }
+}
