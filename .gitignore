@@ -1,17 +1,29 @@
 
+# Virtual Environment
 venv/
+.venv/
 __pycache__/
 *.pyc
 
+# Environment Variables
 .env
+
+# Database Files
 *.db
 
+# Uploaded Documents
 uploads/*
 !uploads/.gitkeep
 
+# Vector Database Storage
 vector_store/*
 !vector_store/.gitkeep
 
-.vscode/
-.DS_Store
+# ChromaDB
+data/chroma_db/
 
+# IDE Settings
+.vscode/
+
+# System Files
+.DS_Store
