@@ -3,30 +3,459 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>AI Legal Assistant</title>
+    <title>{% block title %}Legal AI Assistant{% endblock %}</title>
 
+    <meta name="description"
+          content="AI-powered Legal Document Analysis and Management System">
+
+    <!-- Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <!-- Main CSS -->
     <link rel="stylesheet"
           href="{{ url_for('static', path='css/style.css') }}">
+
+    {% block extra_head %}{% endblock %}
 </head>
 
 <body>
 
-    <nav class="navbar">
-        <div class="logo">⚖ LegalAI</div>
+<div class="app-layout">
 
-        <div class="nav-links">
-            <a href="/">Home</a>
-            <a href="/docs">API Docs</a>
+    <!-- =========================================
+         SIDEBAR
+    ========================================== -->
+
+    <aside class="sidebar" id="sidebar">
+
+        <!-- Brand -->
+        <div class="sidebar-brand">
+
+            <div class="brand-icon">
+                <i class="fa-solid fa-scale-balanced"></i>
+            </div>
+
+            <div class="brand-details">
+                <h2>Legal <span>AI</span></h2>
+                <p>INTELLIGENT LEGAL ASSISTANT</p>
+            </div>
+
         </div>
-    </nav>
 
-    {% block content %}
-    {% endblock %}
 
-    <script src="{{ url_for('static', path='js/script.js') }}"></script>
+        <!-- Navigation -->
+        <nav class="sidebar-navigation">
+
+            <div class="nav-section-label">
+                Workspace
+            </div>
+
+            <a href="/"
+               class="nav-link {% if request.url.path == '/' %}active{% endif %}">
+
+                <i class="fa-solid fa-house"></i>
+                <span>Dashboard</span>
+
+            </a>
+
+
+            <a href="/#upload-section" class="nav-link">
+
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+                <span>Upload Documents</span>
+
+            </a>
+
+
+            <a href="/#library-section" class="nav-link">
+
+                <i class="fa-solid fa-folder-open"></i>
+                <span>Document Library</span>
+
+            </a>
+
+
+            <div class="nav-section-label">
+                AI Analysis
+            </div>
+
+
+            <a href="/#summary-section" class="nav-link">
+
+                <i class="fa-solid fa-file-lines"></i>
+                <span>Document Summary</span>
+
+            </a>
+
+
+            <a href="/#risk-section" class="nav-link">
+
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Risk Analysis</span>
+
+            </a>
+
+
+            <a href="/#clause-section" class="nav-link">
+
+                <i class="fa-solid fa-list-check"></i>
+                <span>Clause Analysis</span>
+
+            </a>
+
+
+            <a href="/insights"
+               class="nav-link {% if request.url.path == '/insights' %}active{% endif %}">
+
+                <i class="fa-solid fa-lightbulb"></i>
+                <span>Document Insights</span>
+
+            </a>
+
+
+            <a href="/#comparison-section" class="nav-link">
+
+                <i class="fa-solid fa-code-compare"></i>
+                <span>Document Comparison</span>
+
+            </a>
+
+
+            <div class="nav-section-label">
+                AI Assistant
+            </div>
+
+
+            <a href="/#chatbot-section" class="nav-link nav-link-primary">
+
+                <i class="fa-solid fa-robot"></i>
+                <span>Legal AI Chatbot</span>
+                <span class="nav-feature-label">AI</span>
+
+            </a>
+
+
+            <div class="nav-section-label">
+                Management
+            </div>
+
+
+            <a href="/#reports-section" class="nav-link">
+
+                <i class="fa-solid fa-chart-pie"></i>
+                <span>Reports</span>
+
+            </a>
+
+        </nav>
+
+
+        <!-- Sidebar Bottom -->
+        <div class="sidebar-bottom">
+
+            <div class="sidebar-status">
+                <span class="status-dot"></span>
+                <span>AI Assistant Ready</span>
+            </div>
+
+
+            <div class="sidebar-user">
+
+                <div class="user-avatar">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+
+                <div class="user-details">
+                    <strong>
+                        {{ request.session.get('user_name', 'User') }}
+                    </strong>
+
+                    <span>Legal Workspace</span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </aside>
+
+
+    <!-- Mobile Sidebar Overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+
+    <!-- =========================================
+         MAIN CONTENT
+    ========================================== -->
+
+    <main class="main-content">
+
+
+        <!-- Topbar -->
+        <header class="topbar">
+
+            <div class="topbar-left">
+
+                <button class="sidebar-toggle"
+                        id="sidebarToggle"
+                        type="button"
+                        aria-label="Toggle navigation"
+                        aria-expanded="false"
+                        aria-controls="sidebar">
+
+                    <i class="fa-solid fa-bars"></i>
+
+                </button>
+
+
+                <div class="topbar-heading">
+
+                    <h1>
+                        {% block page_heading %}
+                            Dashboard
+                        {% endblock %}
+                    </h1>
+
+                    <p>
+                        {% block page_description %}
+                            Your intelligent legal document workspace.
+                        {% endblock %}
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <div class="topbar-right">
+
+                <div class="system-indicator">
+                    <span class="status-dot"></span>
+                    <span>System Online</span>
+                </div>
+
+                <div class="topbar-divider"></div>
+
+
+                <div class="topbar-user">
+
+                    <div class="topbar-avatar">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+
+                    <div class="topbar-user-details">
+
+                        <strong>
+                            {{ request.session.get('user_name', 'User') }}
+                        </strong>
+
+                        <span>Workspace Account</span>
+
+                    </div>
+
+                </div>
+
+
+                <button class="logout-button"
+                        id="logoutButton"
+                        type="button"
+                        title="Logout"
+                        aria-label="Logout">
+
+                    <i class="fa-solid fa-right-from-bracket"></i>
+
+                </button>
+
+            </div>
+
+        </header>
+
+
+        <!-- =====================================
+             PAGE CONTENT
+        ====================================== -->
+
+        <div class="page-content">
+
+            {% block content %}
+            {% endblock %}
+
+        </div>
+
+
+        <!-- Footer -->
+        <footer class="app-footer">
+
+            <p>
+                © 2026 Legal AI Assistant. All rights reserved.
+            </p>
+
+            <p>
+                <i class="fa-solid fa-shield-halved"></i>
+                Secure AI-Powered Legal Workspace
+            </p>
+
+        </footer>
+
+    </main>
+
+</div>
+
+
+<!-- =========================================
+     JAVASCRIPT LIBRARIES
+========================================== -->
+
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+
+
+<!-- =========================================
+     SIDEBAR AND LOGOUT JAVASCRIPT
+========================================== -->
+
+<script>
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const sidebar = document.getElementById("sidebar");
+    const sidebarToggle = document.getElementById("sidebarToggle");
+    const sidebarOverlay = document.getElementById("sidebarOverlay");
+    const logoutButton = document.getElementById("logoutButton");
+
+
+    // Open and close mobile sidebar
+    function openSidebar() {
+
+        sidebar.classList.add("sidebar-open");
+        sidebarOverlay.classList.add("active");
+
+        sidebarToggle.setAttribute("aria-expanded", "true");
+
+    }
+
+
+    function closeSidebar() {
+
+        sidebar.classList.remove("sidebar-open");
+        sidebarOverlay.classList.remove("active");
+
+        sidebarToggle.setAttribute("aria-expanded", "false");
+
+    }
+
+
+    if (sidebarToggle) {
+
+        sidebarToggle.addEventListener("click", function () {
+
+            if (sidebar.classList.contains("sidebar-open")) {
+                closeSidebar();
+            } else {
+                openSidebar();
+            }
+
+        });
+
+    }
+
+
+    if (sidebarOverlay) {
+
+        sidebarOverlay.addEventListener("click", closeSidebar);
+
+    }
+
+
+    // Close sidebar after selecting a navigation link on mobile
+    document.querySelectorAll(".sidebar .nav-link").forEach(function (link) {
+
+        link.addEventListener("click", function () {
+
+            if (window.innerWidth <= 768) {
+                closeSidebar();
+            }
+
+        });
+
+    });
+
+
+    // Close sidebar when switching to desktop
+    window.addEventListener("resize", function () {
+
+        if (window.innerWidth > 768) {
+            closeSidebar();
+        }
+
+    });
+
+
+    // Logout
+    if (logoutButton) {
+
+        logoutButton.addEventListener("click", async function () {
+
+            const confirmed = confirm("Are you sure you want to logout?");
+
+            if (!confirmed) {
+                return;
+            }
+
+            logoutButton.disabled = true;
+
+            try {
+
+                const response = await fetch("/logout", {
+                    method: "POST",
+                    headers: {
+                        "Accept": "application/json"
+                    },
+                    credentials: "same-origin"
+                });
+
+                if (!response.ok) {
+                    throw new Error("Logout failed.");
+                }
+
+                window.location.href = "/login";
+
+            } catch (error) {
+
+                console.error("Logout error:", error);
+
+                alert("Unable to logout. Please try again.");
+
+                logoutButton.disabled = false;
+
+            }
+
+        });
+
+    }
+
+});
+
+</script>
+
+
+<!-- Dashboard JavaScript -->
+<script src="{{ url_for('static', path='js/script.js') }}"></script>
+
+
+<!-- Page-specific JavaScript -->
+{% block extra_scripts %}{% endblock %}
 
 </body>
 </html>

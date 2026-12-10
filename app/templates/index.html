@@ -1,60 +1,667 @@
 
+
 {% extends "base.html" %}
+
+{% block title %}Dashboard | Legal AI Assistant{% endblock %}
+{% block page_heading %}Dashboard{% endblock %}
+
+{% block page_description %}
+Your workspace for managing, understanding and analyzing legal documents.
+{% endblock %}
 
 {% block content %}
 
-<section class="hero">
+\<!-- DASHBOARD OVERVIEW -->
 
-    <div class="hero-content">
+\<section class="dashboard-overview">
 
-        <span class="tag">AI POWERED LEGAL INTELLIGENCE</span>
+```
+<div class="overview-heading">
+    <div>
+        <h2>Document Workspace</h2>
+        <p>Manage your legal documents and AI-powered analysis.</p>
+    </div>
+    <div class="overview-date">
+        <i class="far fa-calendar"></i>
+        <span id="currentDate"></span>
+    </div>
+</div>
 
-        <h1>
-            Understand Your
-            <span>Legal Documents</span>
-            Smarter.
-        </h1>
+<div class="overview-cards">
+    <div class="overview-card">
+        <div class="overview-card-icon teal-icon">
+            <i class="fas fa-folder-open"></i>
+        </div>
+        <div>
+            <span>Total Documents</span>
+            <h3 id="totalDocuments">0</h3>
+        </div>
+    </div>
 
+    <div class="overview-card">
+        <div class="overview-card-icon blue-icon">
+            <i class="fas fa-file-lines"></i>
+        </div>
+        <div>
+            <span>Total Pages</span>
+            <h3 id="totalPages">0</h3>
+        </div>
+    </div>
+
+    <div class="overview-card">
+        <div class="overview-card-icon purple-icon">
+            <i class="fas fa-brain"></i>
+        </div>
+        <div>
+            <span>Indexed Chunks</span>
+            <h3 id="totalChunks">0</h3>
+        </div>
+    </div>
+
+    <div class="overview-card">
+        <div class="overview-card-icon green-icon">
+            <i class="fas fa-shield-halved"></i>
+        </div>
+        <div>
+            <span>AI Services</span>
+            <h3 class="service-active">Active</h3>
+        </div>
+    </div>
+</div>
+```
+
+\</section>
+
+\<!-- 01. LEGAL AI CHATBOT -->
+
+\<section class="dashboard-panel chatbot-panel" id="chatbot-section">
+
+```
+<div class="chatbot-heading">
+    <div class="chatbot-heading-left">
+        <div class="chatbot-main-icon">
+            <i class="fas fa-robot"></i>
+        </div>
+
+        <div>
+            <span class="chatbot-label">AI LEGAL ASSISTANT</span>
+            <h2>Legal AI Chatbot</h2>
+            <p>Ask questions and get answers from your legal documents.</p>
+        </div>
+    </div>
+
+    <div class="chatbot-status">
+        <span class="status-dot"></span>
+        <span>AI Online</span>
+    </div>
+</div>
+
+<div class="chatbot-document-bar">
+    <div class="chatbot-document-icon">
+        <i class="fas fa-file-lines"></i>
+    </div>
+
+    <div class="chatbot-document-details">
+        <strong>Selected Document</strong>
+        <span id="chatDocumentName">
+            Select a document from your library
+        </span>
+    </div>
+</div>
+
+<div class="chatbot-suggestions">
+    <span>Suggested questions</span>
+
+    <div class="suggestion-chips">
+        <button type="button" class="suggestion-chip"
+            data-question="Who are the parties involved in this agreement?">
+            <i class="fas fa-users"></i> Parties involved
+        </button>
+
+        <button type="button" class="suggestion-chip"
+            data-question="What are the important payment terms?">
+            <i class="fas fa-indian-rupee-sign"></i> Payment terms
+        </button>
+
+        <button type="button" class="suggestion-chip"
+            data-question="What are the termination conditions?">
+            <i class="fas fa-file-circle-xmark"></i> Termination
+        </button>
+
+        <button type="button" class="suggestion-chip"
+            data-question="What are the main responsibilities of each party?">
+            <i class="fas fa-list-check"></i> Responsibilities
+        </button>
+    </div>
+</div>
+
+<div id="answerCard" class="chatbot-conversation">
+    <div class="chatbot-empty-state">
+        <div class="chatbot-empty-icon">
+            <i class="fas fa-comments"></i>
+        </div>
+        <h3>How can I help you?</h3>
         <p>
-            Analyze contracts, extract important clauses,
-            identify potential risks and get answers
-            with AI-powered document intelligence.
+            Select a document from your library and ask about
+            its terms, clauses, obligations or conditions.
+        </p>
+    </div>
+
+    <div id="answerOutput" class="chatbot-answer-output"></div>
+    <div id="sourcesOutput" class="chatbot-sources"></div>
+</div>
+
+<div id="questionStatus" class="status-message"></div>
+
+<form id="chatForm" class="chatbot-input-area">
+    <div class="chatbot-input-wrapper">
+        <textarea
+            id="questionInput"
+            name="question"
+            rows="2"
+            placeholder="Ask anything about your legal document..."
+            required
+        ></textarea>
+
+        <button
+            type="submit"
+            id="askButton"
+            class="chat-send-button"
+            disabled
+            aria-label="Send question">
+            <i class="fas fa-paper-plane"></i>
+        </button>
+    </div>
+
+    <div class="chatbot-input-footer">
+        <span>
+            <i class="fas fa-shield-halved"></i>
+            Your documents remain private.
+        </span>
+        <span>AI responses should be independently verified.</span>
+    </div>
+</form>
+```
+
+\</section>
+
+\<!-- 02. UPLOAD DOCUMENTS -->
+
+\<section class="dashboard-panel" id="upload-section">
+
+```
+<div class="panel-heading">
+    <div class="panel-title-group">
+        <div class="section-icon">
+            <i class="fas fa-cloud-arrow-up"></i>
+        </div>
+        <div>
+            <h2>Upload Documents</h2>
+            <p>Upload PDF or Word documents for AI processing.</p>
+        </div>
+    </div>
+
+    <span class="panel-tag">PDF / DOCX</span>
+</div>
+
+<form id="uploadForm" enctype="multipart/form-data">
+
+    <label for="documentFile" class="upload-dropzone">
+        <div class="upload-icon">
+            <i class="fas fa-file-arrow-up"></i>
+        </div>
+
+        <h3>Choose a document to upload</h3>
+        <p>Drag and drop your file here or <span>browse files</span></p>
+        <small>PDF and DOCX formats · Maximum size 10 MB</small>
+
+        <input
+            type="file"
+            id="documentFile"
+            name="file"
+            accept=".pdf,.docx"
+            required
+        >
+    </label>
+
+    <div class="selected-file" id="selectedFileInfo" hidden>
+        <div class="selected-file-icon">
+            <i class="fas fa-file-pdf"></i>
+        </div>
+
+        <div class="selected-file-details">
+            <strong id="selectedFileName">No file selected</strong>
+            <span id="selectedFileSize"></span>
+        </div>
+
+        <button
+            type="button"
+            id="removeSelectedFile"
+            class="icon-button"
+            aria-label="Remove selected file">
+            <i class="fas fa-xmark"></i>
+        </button>
+    </div>
+
+    <div class="upload-actions">
+        <button type="submit" id="uploadButton" class="primary-button">
+            <i class="fas fa-cloud-arrow-up"></i>
+            Upload and Process
+        </button>
+
+        <div class="upload-processing-info">
+            <i class="fas fa-wand-magic-sparkles"></i>
+            OCR and AI processing enabled
+        </div>
+    </div>
+</form>
+
+<div id="uploadStatus" class="status-message" aria-live="polite"></div>
+```
+
+\</section>
+
+\<!-- 03. DOCUMENT LIBRARY -->
+
+\<section class="dashboard-panel" id="library-section">
+
+```
+<div class="panel-heading">
+    <div class="panel-title-group">
+        <div class="section-icon">
+            <i class="fas fa-folder-open"></i>
+        </div>
+        <div>
+            <h2>Document Library</h2>
+            <p>Search, select, view and manage your uploaded documents.</p>
+        </div>
+    </div>
+
+    <button type="button" id="refreshDocumentList" class="secondary-button">
+        <i class="fas fa-rotate"></i> Refresh
+    </button>
+</div>
+
+<div class="library-toolbar">
+    <div class="library-search">
+        <i class="fas fa-search"></i>
+        <input
+            type="search"
+            id="documentSearch"
+            placeholder="Search documents..."
+            autocomplete="off"
+        >
+    </div>
+
+    <span class="document-count" id="documentCount">0 documents</span>
+</div>
+
+<div id="documentListStatus" class="status-message"></div>
+
+<div class="document-library-container">
+    <div id="documentList" class="document-list">
+        <div class="empty-library">
+            <i class="fas fa-folder-open"></i>
+            <h3>No documents uploaded yet</h3>
+            <p>Upload a PDF or DOCX document to get started.</p>
+        </div>
+    </div>
+</div>
+
+<div id="selectedDocumentStatus" class="selected-document-status">
+    <i class="fas fa-circle-info"></i>
+    Select a document to use the AI tools.
+</div>
+
+<div class="library-footer">
+    <span>
+        <i class="fas fa-lock"></i>
+        Your documents are private to your account.
+    </span>
+</div>
+```
+
+\</section>
+
+\<!-- 04. AI DOCUMENT ANALYSIS -->
+
+\<section class="ai-tools-section" id="analysis-section">
+
+```
+<div class="section-main-heading">
+    <div>
+        <h2>AI Document Analysis</h2>
+        <p>Choose an analysis tool for your selected document.</p>
+    </div>
+
+    <span class="selection-indicator" id="selectedDocumentIndicator">
+        No document selected
+    </span>
+</div>
+
+<div class="ai-tools-grid">
+
+    <!-- SUMMARY -->
+    <article class="tool-card" id="summary-section">
+        <div class="tool-card-top">
+            <div class="tool-icon summary-icon">
+                <i class="fas fa-file-lines"></i>
+            </div>
+            <span class="tool-number">01</span>
+        </div>
+
+        <h3>Document Summary</h3>
+        <p>
+            Understand the agreement, parties, important terms,
+            financial details and obligations.
         </p>
 
-        <div class="hero-buttons">
-            <a href="/docs" class="btn-primary">
-                Explore API
-            </a>
+        <button type="button" id="summarizeButton"
+            class="tool-button" disabled>
+            Generate Summary <i class="fas fa-arrow-right"></i>
+        </button>
 
-            <a href="/health" class="btn-secondary">
-                Check System
-            </a>
+        <div id="summaryStatus" class="status-message"></div>
+    </article>
+
+    <!-- CLAUSE ANALYSIS -->
+    <article class="tool-card" id="clause-section">
+        <div class="tool-card-top">
+            <div class="tool-icon clause-icon">
+                <i class="fas fa-list-check"></i>
+            </div>
+            <span class="tool-number">02</span>
+        </div>
+
+        <h3>Clause Analysis</h3>
+        <p>
+            Extract important clauses and identify missing
+            or unclear contract provisions.
+        </p>
+
+        <button type="button" id="clauseAnalysisButton"
+            class="tool-button" disabled>
+            Analyze Clauses <i class="fas fa-arrow-right"></i>
+        </button>
+
+        <div id="clauseStatus" class="status-message"></div>
+    </article>
+
+    <!-- RISK ANALYSIS -->
+    <article class="tool-card" id="risk-section">
+        <div class="tool-card-top">
+            <div class="tool-icon risk-icon">
+                <i class="fas fa-shield-halved"></i>
+            </div>
+            <span class="tool-number">03</span>
+        </div>
+
+        <h3>Risk Analysis</h3>
+        <p>
+            Identify Low, Medium and High risks with
+            explanations and recommendations.
+        </p>
+
+        <button type="button" id="riskAnalysisButton"
+            class="tool-button" disabled>
+            Analyze Risks <i class="fas fa-arrow-right"></i>
+        </button>
+
+        <div id="riskStatus" class="status-message"></div>
+    </article>
+
+    <!-- DOCUMENT INSIGHTS -->
+    <article class="tool-card" id="insights-section">
+        <div class="tool-card-top">
+            <div class="tool-icon insights-icon">
+                <i class="fas fa-lightbulb"></i>
+            </div>
+            <span class="tool-number">04</span>
+        </div>
+
+        <h3>Document Insights</h3>
+        <p>
+            Extract parties, agreement dates, payments,
+            deadlines and responsibilities.
+        </p>
+
+        <a href="/insights" class="tool-button tool-link">
+            Open Insights <i class="fas fa-arrow-right"></i>
+        </a>
+    </article>
+
+</div>
+```
+
+\</section>
+
+\<!-- 05. SUMMARY RESULTS -->
+
+\<section class="dashboard-panel result-panel" id="summary-result-section">
+
+```
+<div class="panel-heading">
+    <div class="panel-title-group">
+        <div class="section-icon">
+            <i class="fas fa-file-lines"></i>
+        </div>
+        <div>
+            <h2>Document Summary</h2>
+            <p>AI-generated summary of your selected document.</p>
+        </div>
+    </div>
+</div>
+
+<div id="summaryMetadata" class="result-metadata"></div>
+
+<div id="summaryCard" class="ai-result-content">
+    <div class="result-placeholder">
+        <i class="fas fa-file-circle-question"></i>
+        <p>Generate a document summary to view the results here.</p>
+    </div>
+</div>
+
+<div id="summaryOutput" hidden></div>
+```
+
+\</section>
+
+\<!-- 06. RISK RESULTS -->
+
+\<section class="dashboard-panel result-panel" id="risk-result-section">
+
+```
+<div class="panel-heading">
+    <div class="panel-title-group">
+        <div class="section-icon">
+            <i class="fas fa-shield-halved"></i>
+        </div>
+        <div>
+            <h2>Risk Analysis Results</h2>
+            <p>Risk levels, observations and recommendations.</p>
+        </div>
+    </div>
+</div>
+
+<div id="riskResults">
+    <div class="result-placeholder">
+        <i class="fas fa-shield"></i>
+        <p>Run Risk Analysis to see the results here.</p>
+    </div>
+</div>
+```
+
+\</section>
+
+\<!-- 07. CLAUSE RESULTS -->
+
+\<section class="dashboard-panel result-panel" id="clause-result-section">
+
+```
+<div class="panel-heading">
+    <div class="panel-title-group">
+        <div class="section-icon">
+            <i class="fas fa-list-check"></i>
+        </div>
+        <div>
+            <h2>Clause Analysis Results</h2>
+            <p>Important, missing and unclear clauses.</p>
+        </div>
+    </div>
+</div>
+
+<div id="clauseResults">
+    <div class="result-placeholder">
+        <i class="fas fa-list"></i>
+        <p>Run Clause Analysis to see the results here.</p>
+    </div>
+</div>
+```
+
+\</section>
+
+\<!-- 08. DOCUMENT COMPARISON -->
+
+\<section class="dashboard-panel" id="comparison-section">
+
+```
+<div class="panel-heading">
+    <div class="panel-title-group">
+        <div class="section-icon">
+            <i class="fas fa-code-compare"></i>
+        </div>
+        <div>
+            <h2>Document Comparison</h2>
+            <p>Compare two agreements and identify differences.</p>
+        </div>
+    </div>
+
+    <span class="panel-tag">AI COMPARISON</span>
+</div>
+
+<form id="comparisonForm">
+    <div class="comparison-selection">
+
+        <div class="form-group">
+            <label for="firstDocumentSelect">First Document</label>
+            <select id="firstDocumentSelect" name="first_filename" required>
+                <option value="">Select first document</option>
+            </select>
+        </div>
+
+        <div class="comparison-middle-icon">
+            <i class="fas fa-arrow-right-arrow-left"></i>
+        </div>
+
+        <div class="form-group">
+            <label for="secondDocumentSelect">Second Document</label>
+            <select id="secondDocumentSelect" name="second_filename" required>
+                <option value="">Select second document</option>
+            </select>
         </div>
 
     </div>
 
-    <div class="hero-card">
-        <div class="card-icon">⚖</div>
-        <h2>Legal Document AI</h2>
-        <p>Smart document analysis and contract intelligence.</p>
+    <button type="submit" id="compareDocumentsButton"
+        class="primary-button" disabled>
+        <i class="fas fa-code-compare"></i>
+        Compare Documents
+    </button>
+</form>
 
-        <div class="feature">
-            ✓ Contract Summarization
+<div id="comparisonStatus" class="status-message"></div>
+
+<div id="comparisonResults" class="ai-result-content">
+    <div class="result-placeholder">
+        <i class="fas fa-file-circle-check"></i>
+        <p>Select two documents to compare their terms.</p>
+    </div>
+</div>
+```
+
+\</section>
+
+\<!-- 09. REPORTS -->
+
+\<section class="dashboard-panel" id="reports-section">
+
+```
+<div class="panel-heading">
+    <div class="panel-title-group">
+        <div class="section-icon">
+            <i class="fas fa-chart-column"></i>
         </div>
-
-        <div class="feature">
-            ✓ Risk Identification
-        </div>
-
-        <div class="feature">
-            ✓ AI Document Chat
-        </div>
-
-        <div class="feature">
-            ✓ Source References
+        <div>
+            <h2>Reports</h2>
+            <p>Generate downloadable legal analysis reports.</p>
         </div>
     </div>
+</div>
 
-</section>
+<form id="reportForm">
+
+    <div class="report-form-grid">
+
+        <div class="form-group">
+            <label for="reportDocumentSelect">Select Document</label>
+            <select id="reportDocumentSelect" name="filename" required>
+                <option value="">Choose a document</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="reportType">Report Type</label>
+            <select id="reportType" name="report_type" required>
+                <option value="summary">Document Summary</option>
+                <option value="risk_analysis">Risk Analysis</option>
+                <option value="clause_analysis">Clause Analysis</option>
+                <option value="document_insights">Document Insights</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="reportFormat">Download Format</label>
+            <select id="reportFormat" name="report_format" required>
+                <option value="pdf">PDF</option>
+                <option value="docx">Word Document</option>
+            </select>
+        </div>
+
+    </div>
+
+    <button type="submit" id="generateReportButton"
+        class="primary-button" disabled>
+        <i class="fas fa-file-export"></i>
+        Generate Report
+    </button>
+</form>
+
+<div id="reportStatus" class="status-message"></div>
+
+<div class="report-history">
+    <div class="report-history-heading">
+        <h3>Report History</h3>
+
+        <button type="button" id="refreshReportsButton" class="text-button">
+            <i class="fas fa-rotate"></i> Refresh
+        </button>
+    </div>
+
+    <div id="reportHistory">
+        <div class="result-placeholder">
+            <i class="fas fa-folder-open"></i>
+            <p>Your generated reports will appear here.</p>
+        </div>
+    </div>
+</div>
+```
+
+\</section>
+
+{% endblock %}
+
+{% block extra_scripts %}
+
+\<script> document.addEventListener("DOMContentLoaded", function () {     const dateElement = document.getElementById("currentDate");      if (dateElement) {         dateElement.textContent = new Date().toLocaleDateString("en-IN", {             day: "numeric",             month: "long",             year: "numeric"         });     } }); \</script>
 
 {% endblock %}

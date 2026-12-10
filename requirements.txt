@@ -4,8 +4,38 @@ uvicorn[standard]
 jinja2
 python-multipart
 python-dotenv
+pydantic
+pydantic-settings
+
+# AI integration
 groq
+
+# PDF and Word document processing
 pypdf
 python-docx
+pymupdf
+
+# OCR - Tesseract
+pytesseract
+Pillow
+
+# RAG and vector database
+chromadb
+sentence-transformers
+langchain-text-splitters
+
+# MySQL database
 sqlalchemy
-pydantic-settings
+pymysql
+
+# Authentication and sessions
+pwdlib[argon2]
+itsdangerous
+
+# PDF and DOCX reports
+reportlab
+
+# Scheduling and testing
+apscheduler
+pytest
+httpx

@@ -7,13 +7,20 @@ __pycache__/
 
 # Environment Variables
 .env
+.env.*
 
 # Database Files
 *.db
+*.sqlite
+*.sqlite3
 
 # Uploaded Documents
 uploads/*
 !uploads/.gitkeep
+
+# Generated Reports
+reports/*
+!reports/.gitkeep
 
 # Vector Database Storage
 vector_store/*
@@ -21,9 +28,15 @@ vector_store/*
 
 # ChromaDB
 data/chroma_db/
+chroma_db/
 
 # IDE Settings
 .vscode/
 
 # System Files
 .DS_Store
+Thumbs.db
+
+# Python Cache and Testing
+.pytest_cache/
+.mypy_cache/
