@@ -10,20 +10,17 @@
     <meta name="description"
           content="AI-powered Legal Document Analysis and Management System">
 
-    <!-- Google Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
           rel="stylesheet">
 
-    <!-- Font Awesome -->
     <link rel="stylesheet"
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
-    <!-- Main CSS -->
     <link rel="stylesheet"
-          href="{{ url_for('static', path='css/style.css') }}">
+          href="{{ url_for('static', path='css/style.css') }}?v=20261211-2">
 
     {% block extra_head %}{% endblock %}
 </head>
@@ -32,13 +29,9 @@
 
 <div class="app-layout">
 
-    <!-- =========================================
-         SIDEBAR
-    ========================================== -->
-
+    <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
 
-        <!-- Brand -->
         <div class="sidebar-brand">
 
             <div class="brand-icon">
@@ -52,8 +45,7 @@
 
         </div>
 
-
-        <!-- Navigation -->
+        <!-- SIDEBAR NAVIGATION -->
         <nav class="sidebar-navigation">
 
             <div class="nav-section-label">
@@ -68,14 +60,12 @@
 
             </a>
 
-
             <a href="/#upload-section" class="nav-link">
 
                 <i class="fa-solid fa-cloud-arrow-up"></i>
                 <span>Upload Documents</span>
 
             </a>
-
 
             <a href="/#library-section" class="nav-link">
 
@@ -84,90 +74,17 @@
 
             </a>
 
-
-            <div class="nav-section-label">
-                AI Analysis
-            </div>
-
-
-            <a href="/#summary-section" class="nav-link">
-
-                <i class="fa-solid fa-file-lines"></i>
-                <span>Document Summary</span>
-
-            </a>
-
-
-            <a href="/#risk-section" class="nav-link">
-
-                <i class="fa-solid fa-shield-halved"></i>
-                <span>Risk Analysis</span>
-
-            </a>
-
-
-            <a href="/#clause-section" class="nav-link">
-
-                <i class="fa-solid fa-list-check"></i>
-                <span>Clause Analysis</span>
-
-            </a>
-
-
-            <a href="/insights"
-               class="nav-link {% if request.url.path == '/insights' %}active{% endif %}">
-
-                <i class="fa-solid fa-lightbulb"></i>
-                <span>Document Insights</span>
-
-            </a>
-
-
-            <a href="/#comparison-section" class="nav-link">
-
-                <i class="fa-solid fa-code-compare"></i>
-                <span>Document Comparison</span>
-
-            </a>
-
-
-            <div class="nav-section-label">
-                AI Assistant
-            </div>
-
-
-            <a href="/#chatbot-section" class="nav-link nav-link-primary">
-
-                <i class="fa-solid fa-robot"></i>
-                <span>Legal AI Chatbot</span>
-                <span class="nav-feature-label">AI</span>
-
-            </a>
-
-
-            <div class="nav-section-label">
-                Management
-            </div>
-
-
-            <a href="/#reports-section" class="nav-link">
-
-                <i class="fa-solid fa-chart-pie"></i>
-                <span>Reports</span>
-
-            </a>
-
         </nav>
 
-
-        <!-- Sidebar Bottom -->
+        <!-- SIDEBAR BOTTOM -->
         <div class="sidebar-bottom">
 
             <div class="sidebar-status">
+
                 <span class="status-dot"></span>
                 <span>AI Assistant Ready</span>
-            </div>
 
+            </div>
 
             <div class="sidebar-user">
 
@@ -176,11 +93,13 @@
                 </div>
 
                 <div class="user-details">
+
                     <strong>
                         {{ request.session.get('user_name', 'User') }}
                     </strong>
 
                     <span>Legal Workspace</span>
+
                 </div>
 
             </div>
@@ -189,19 +108,13 @@
 
     </aside>
 
-
-    <!-- Mobile Sidebar Overlay -->
+    <!-- MOBILE SIDEBAR OVERLAY -->
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-
-    <!-- =========================================
-         MAIN CONTENT
-    ========================================== -->
-
+    <!-- MAIN CONTENT -->
     <main class="main-content">
 
-
-        <!-- Topbar -->
+        <!-- TOPBAR -->
         <header class="topbar">
 
             <div class="topbar-left">
@@ -216,7 +129,6 @@
                     <i class="fa-solid fa-bars"></i>
 
                 </button>
-
 
                 <div class="topbar-heading">
 
@@ -236,16 +148,16 @@
 
             </div>
 
-
             <div class="topbar-right">
 
                 <div class="system-indicator">
+
                     <span class="status-dot"></span>
                     <span>System Online</span>
+
                 </div>
 
                 <div class="topbar-divider"></div>
-
 
                 <div class="topbar-user">
 
@@ -265,7 +177,6 @@
 
                 </div>
 
-
                 <button class="logout-button"
                         id="logoutButton"
                         type="button"
@@ -280,20 +191,14 @@
 
         </header>
 
-
-        <!-- =====================================
-             PAGE CONTENT
-        ====================================== -->
-
+        <!-- PAGE CONTENT -->
         <div class="page-content">
 
-            {% block content %}
-            {% endblock %}
+            {% block content %}{% endblock %}
 
         </div>
 
-
-        <!-- Footer -->
+        <!-- FOOTER -->
         <footer class="app-footer">
 
             <p>
@@ -311,54 +216,43 @@
 
 </div>
 
-
-<!-- =========================================
-     JAVASCRIPT LIBRARIES
-========================================== -->
-
+<!-- MARKDOWN SUPPORT -->
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 
-
-<!-- =========================================
-     SIDEBAR AND LOGOUT JAVASCRIPT
-========================================== -->
-
+<!-- SIDEBAR AND LOGOUT -->
 <script>
-
 document.addEventListener("DOMContentLoaded", function () {
 
     const sidebar = document.getElementById("sidebar");
-    const sidebarToggle = document.getElementById("sidebarToggle");
-    const sidebarOverlay = document.getElementById("sidebarOverlay");
-    const logoutButton = document.getElementById("logoutButton");
+    const toggle = document.getElementById("sidebarToggle");
+    const overlay = document.getElementById("sidebarOverlay");
+    const logout = document.getElementById("logoutButton");
 
-
-    // Open and close mobile sidebar
     function openSidebar() {
 
+        if (!sidebar || !overlay || !toggle) return;
+
         sidebar.classList.add("sidebar-open");
-        sidebarOverlay.classList.add("active");
+        overlay.classList.add("active");
 
-        sidebarToggle.setAttribute("aria-expanded", "true");
-
+        toggle.setAttribute("aria-expanded", "true");
     }
-
 
     function closeSidebar() {
 
+        if (!sidebar || !overlay || !toggle) return;
+
         sidebar.classList.remove("sidebar-open");
-        sidebarOverlay.classList.remove("active");
+        overlay.classList.remove("active");
 
-        sidebarToggle.setAttribute("aria-expanded", "false");
-
+        toggle.setAttribute("aria-expanded", "false");
     }
 
+    if (toggle) {
 
-    if (sidebarToggle) {
-
-        sidebarToggle.addEventListener("click", function () {
+        toggle.addEventListener("click", function () {
 
             if (sidebar.classList.contains("sidebar-open")) {
                 closeSidebar();
@@ -370,16 +264,11 @@ document.addEventListener("DOMContentLoaded", function () {
 
     }
 
-
-    if (sidebarOverlay) {
-
-        sidebarOverlay.addEventListener("click", closeSidebar);
-
+    if (overlay) {
+        overlay.addEventListener("click", closeSidebar);
     }
 
-
-    // Close sidebar after selecting a navigation link on mobile
-    document.querySelectorAll(".sidebar .nav-link").forEach(function (link) {
+    document.querySelectorAll(".sidebar .nav-link").forEach(link => {
 
         link.addEventListener("click", function () {
 
@@ -391,8 +280,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
-
-    // Close sidebar when switching to desktop
     window.addEventListener("resize", function () {
 
         if (window.innerWidth > 768) {
@@ -401,28 +288,29 @@ document.addEventListener("DOMContentLoaded", function () {
 
     });
 
+    // LOGOUT
+    if (logout) {
 
-    // Logout
-    if (logoutButton) {
+        logout.addEventListener("click", async function () {
 
-        logoutButton.addEventListener("click", async function () {
-
-            const confirmed = confirm("Are you sure you want to logout?");
-
-            if (!confirmed) {
+            if (!confirm("Are you sure you want to logout?")) {
                 return;
             }
 
-            logoutButton.disabled = true;
+            logout.disabled = true;
 
             try {
 
                 const response = await fetch("/logout", {
+
                     method: "POST",
+
                     headers: {
                         "Accept": "application/json"
                     },
+
                     credentials: "same-origin"
+
                 });
 
                 if (!response.ok) {
@@ -437,7 +325,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 alert("Unable to logout. Please try again.");
 
-                logoutButton.disabled = false;
+                logout.disabled = false;
 
             }
 
@@ -446,15 +334,11 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 });
-
 </script>
 
+<!-- MAIN JAVASCRIPT -->
+<script src="{{ url_for('static', path='js/script.js') }}?v=20261211-2"></script>
 
-<!-- Dashboard JavaScript -->
-<script src="{{ url_for('static', path='js/script.js') }}"></script>
-
-
-<!-- Page-specific JavaScript -->
 {% block extra_scripts %}{% endblock %}
 
 </body>

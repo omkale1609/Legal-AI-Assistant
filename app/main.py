@@ -3,6 +3,7 @@ import json
 import uuid
 from pathlib import Path
 from typing import Optional
+from xml.sax.saxutils import escape
 
 from fastapi import (
     FastAPI,
@@ -22,7 +23,6 @@ from fastapi.responses import (
 
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-
 from starlette.middleware.sessions import SessionMiddleware
 
 from pydantic import BaseModel, Field, EmailStr
@@ -91,23 +91,57 @@ from app.rag import (
 # 1. APPLICATION INITIALIZATION
 # =====================================================
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+# main.py is assumed to be in the project root folder.
 
-TEMPLATE_DIR = BASE_DIR / "app" / "templates"
-STATIC_DIR = BASE_DIR / "app" / "static"
 
+# =====================================================
+# 1. APPLICATION INITIALIZATION
+# =====================================================
+
+# main.py is inside the app folder.
+BASE_DIR = Path(__file__).resolve().parent
+
+TEMPLATE_DIR = BASE_DIR / "templates"
+STATIC_DIR = BASE_DIR / "static"
+
+# Create required folders.
 TEMPLATE_DIR.mkdir(parents=True, exist_ok=True)
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 
 UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
 REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
+# Verify frontend files.
+if not (TEMPLATE_DIR / "index.html").exists():
+    raise FileNotFoundError(
+        f"index.html not found in: {TEMPLATE_DIR}"
+    )
+
+if not (TEMPLATE_DIR / "login.html").exists():
+    raise FileNotFoundError(
+        f"login.html not found in: {TEMPLATE_DIR}"
+    )
+
+if not (TEMPLATE_DIR / "register.html").exists():
+    raise FileNotFoundError(
+        f"register.html not found in: {TEMPLATE_DIR}"
+    )
+
+if not (STATIC_DIR / "css").exists():
+    print(f"Warning: CSS folder not found: {STATIC_DIR / 'css'}")
+
+if not (STATIC_DIR / "js").exists():
+    print(f"Warning: JS folder not found: {STATIC_DIR / 'js'}")
+
+
+# Initialize FastAPI only once.
 app = FastAPI(
     title=APP_NAME,
-    description="AI-powered Legal Document Assistant",
-    version="2.1.0"
+    description="AI-powered Legal Document Analysis and Management System",
+    version="2.2.0"
 )
 
+# Session configuration.
 app.add_middleware(
     SessionMiddleware,
     secret_key=SESSION_SECRET,
@@ -117,20 +151,22 @@ app.add_middleware(
     https_only=False
 )
 
+# Static files.
 app.mount(
     "/static",
     StaticFiles(directory=str(STATIC_DIR)),
     name="static"
 )
 
+# HTML templates.
 templates = Jinja2Templates(
     directory=str(TEMPLATE_DIR)
 )
 
+# Groq AI client.
 client = AsyncGroq(
     api_key=GROQ_API_KEY
 )
-
 
 # =====================================================
 # 2. DATABASE STARTUP
@@ -143,7 +179,7 @@ def startup_event():
 
     try:
         create_tables()
-        print("Database initialized.")
+        print("Database initialized successfully.")
 
     except Exception as error:
         print(f"Database initialization error: {error}")
@@ -164,32 +200,27 @@ def startup_event():
 # =====================================================
 
 class LoginRequest(BaseModel):
-
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
 
 
 class RegisterRequest(BaseModel):
-
     full_name: str = Field(min_length=2, max_length=150)
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
 
 
 class LegalQuestion(BaseModel):
-
     question: str = Field(min_length=2, max_length=5000)
     filename: Optional[str] = None
 
 
 class ComparisonRequest(BaseModel):
-
     first_filename: str
     second_filename: str
 
 
 class ReportRequest(BaseModel):
-
     filename: str
     report_type: str
     report_format: str = "pdf"
@@ -232,13 +263,9 @@ def require_user(
     db: Session
 ):
 
-    user = get_current_user(
-        request,
-        db
-    )
+    user = get_current_user(request, db)
 
     if not user:
-
         raise HTTPException(
             status_code=401,
             detail="Please log in to continue."
@@ -259,7 +286,6 @@ def get_owned_document(
     ).first()
 
     if not document:
-
         raise HTTPException(
             status_code=404,
             detail="Document not found."
@@ -268,9 +294,7 @@ def get_owned_document(
     return document
 
 
-def get_document_path(
-    document: Document
-):
+def get_document_path(document: Document):
 
     path = Path(document.file_path).resolve()
 
@@ -279,14 +303,12 @@ def get_document_path(
     ).resolve()
 
     if user_folder not in path.parents:
-
         raise HTTPException(
             status_code=403,
             detail="Invalid document path."
         )
 
     if not path.is_file():
-
         raise HTTPException(
             status_code=404,
             detail="Document file is missing."
@@ -327,7 +349,7 @@ async def generate_ai_response(
         if not content:
             raise ValueError("Empty response from AI service.")
 
-        return content
+        return content.strip()
 
     except HTTPException:
         raise
@@ -338,7 +360,7 @@ async def generate_ai_response(
 
         raise HTTPException(
             status_code=502,
-            detail="AI service is temporarily unavailable."
+            detail="AI service is temporarily unavailable. Please try again."
         )
 
 
@@ -348,26 +370,16 @@ def parse_json_response(response: str):
 
     if cleaned.startswith("```"):
 
-        cleaned = cleaned.replace(
-            "```json", "", 1
-        )
-
-        cleaned = cleaned.replace(
-            "```", ""
-        )
+        cleaned = cleaned.replace("```json", "", 1)
+        cleaned = cleaned.replace("```", "")
 
     start = cleaned.find("{")
     end = cleaned.rfind("}")
 
     if start == -1 or end == -1:
+        raise ValueError("AI did not return valid JSON.")
 
-        raise ValueError(
-            "AI did not return valid JSON."
-        )
-
-    return json.loads(
-        cleaned[start:end + 1]
-    )
+    return json.loads(cleaned[start:end + 1])
 
 
 # =====================================================
@@ -393,7 +405,7 @@ def build_insights_batches(chunks):
 
         page_text = f"\n[Page {page}]\n{text}\n"
 
-        while len(page_text) > INSIGHTS_BATCH_SIZE:
+        while page_text:
 
             available = (
                 INSIGHTS_BATCH_SIZE - len(current_batch)
@@ -401,7 +413,9 @@ def build_insights_batches(chunks):
 
             if available <= 0:
 
-                batches.append(current_batch)
+                if current_batch.strip():
+                    batches.append(current_batch)
+
                 current_batch = ""
                 available = INSIGHTS_BATCH_SIZE
 
@@ -412,15 +426,6 @@ def build_insights_batches(chunks):
 
                 batches.append(current_batch)
                 current_batch = ""
-
-        if len(current_batch) + len(page_text) > INSIGHTS_BATCH_SIZE:
-
-            if current_batch.strip():
-                batches.append(current_batch)
-
-            current_batch = ""
-
-        current_batch += page_text
 
     if current_batch.strip():
         batches.append(current_batch)
@@ -505,7 +510,6 @@ Use exactly these keys:
 }
 
 RULES:
-
 1. Preserve all important extracted information.
 2. Merge duplicate entries.
 3. Do not remove important differences between clauses.
@@ -578,13 +582,9 @@ async def consolidate_all_insights(batch_results):
             )
         ]
 
-        for group_number, group in enumerate(
-            groups,
-            start=1
-        ):
+        for group_number, group in enumerate(groups, start=1):
 
             if len(group) == 1:
-
                 next_results.append(group[0])
                 continue
 
@@ -610,13 +610,9 @@ async def home(
     db: Session = Depends(get_db)
 ):
 
-    user = get_current_user(
-        request,
-        db
-    )
+    user = get_current_user(request, db)
 
     if not user:
-
         return RedirectResponse(
             url="/login",
             status_code=303
@@ -639,13 +635,9 @@ async def register_page(
     db: Session = Depends(get_db)
 ):
 
-    user = get_current_user(
-        request,
-        db
-    )
+    user = get_current_user(request, db)
 
     if user:
-
         return RedirectResponse(
             url="/",
             status_code=303
@@ -671,7 +663,6 @@ async def register_user(
     email = str(data.email).strip().lower()
 
     if len(full_name) < 2:
-
         raise HTTPException(
             status_code=400,
             detail="Enter a valid full name."
@@ -682,7 +673,6 @@ async def register_user(
     ).first()
 
     if existing_user:
-
         raise HTTPException(
             status_code=409,
             detail="An account with this email already exists."
@@ -708,6 +698,16 @@ async def register_user(
             detail="An account with this email already exists."
         )
 
+    except Exception as error:
+
+        db.rollback()
+        print(f"Registration error: {error}")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to create your account."
+        )
+
     return {
         "success": True,
         "message": "Registration successful. Please log in.",
@@ -721,13 +721,9 @@ async def login_page(
     db: Session = Depends(get_db)
 ):
 
-    user = get_current_user(
-        request,
-        db
-    )
+    user = get_current_user(request, db)
 
     if user:
-
         return RedirectResponse(
             url="/",
             status_code=303
@@ -757,17 +753,12 @@ async def login_user(
     ).first()
 
     if not user or not user.is_active:
-
         raise HTTPException(
             status_code=401,
             detail="Invalid email or password."
         )
 
-    if not verify_password(
-        data.password,
-        user.password_hash
-    ):
-
+    if not verify_password(data.password, user.password_hash):
         raise HTTPException(
             status_code=401,
             detail="Invalid email or password."
@@ -784,9 +775,7 @@ async def login_user(
 
 
 @app.post("/logout")
-async def logout_user(
-    request: Request
-):
+async def logout_user(request: Request):
 
     request.session.clear()
 
@@ -803,10 +792,7 @@ async def current_user_details(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     return {
         "id": user.id,
@@ -816,7 +802,7 @@ async def current_user_details(
 
 
 # =====================================================
-# 8. DASHBOARD AND INSIGHTS PAGE
+# 8. INSIGHTS PAGE
 # =====================================================
 
 @app.get("/insights", response_class=HTMLResponse)
@@ -825,10 +811,7 @@ async def insights_page(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     return templates.TemplateResponse(
         request=request,
@@ -852,58 +835,51 @@ async def upload_document(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     original_filename = Path(
         file.filename or ""
     ).name
+
+    if not original_filename:
+        raise HTTPException(
+            status_code=400,
+            detail="Please select a document."
+        )
 
     extension = Path(
         original_filename
     ).suffix.lower()
 
     if extension not in ALLOWED_EXTENSIONS:
-
         raise HTTPException(
             status_code=400,
             detail="Only PDF and DOCX files are allowed."
         )
 
-    file_content = await file.read(
-        MAX_FILE_SIZE + 1
-    )
+    file_content = await file.read(MAX_FILE_SIZE + 1)
+    await file.close()
 
     if not file_content:
-
         raise HTTPException(
             status_code=400,
             detail="The uploaded file is empty."
         )
 
     if len(file_content) > MAX_FILE_SIZE:
-
         raise HTTPException(
             status_code=413,
             detail="File size exceeds the 10 MB limit."
         )
 
     user_folder = UPLOAD_DIR / str(user.id)
+    user_folder.mkdir(parents=True, exist_ok=True)
 
-    user_folder.mkdir(
-        parents=True,
-        exist_ok=True
-    )
-
-    stored_filename = (
-        f"{uuid.uuid4().hex}{extension}"
-    )
-
+    stored_filename = f"{uuid.uuid4().hex}{extension}"
     file_path = user_folder / stored_filename
 
     processing_result = None
+    file_created = False
 
     try:
 
@@ -913,16 +889,22 @@ async def upload_document(
             user.id
         )
 
-        if processing_result["status"] == "duplicate":
+        if not processing_result:
+            raise ValueError(
+                "Document processing returned no result."
+            )
 
+        if processing_result.get("status") == "duplicate":
             return {
                 "success": True,
                 "duplicate": True,
                 "message": "This document is already uploaded.",
-                "filename": processing_result["filename"]
+                "filename": processing_result.get("filename"),
+                "original_filename": original_filename
             }
 
         file_path.write_bytes(file_content)
+        file_created = True
 
         document = Document(
             document_id=processing_result["document_id"],
@@ -943,6 +925,7 @@ async def upload_document(
 
         return {
             "success": True,
+            "duplicate": False,
             "message": "Document uploaded and processed successfully.",
             "filename": document.filename,
             "original_filename": document.original_filename,
@@ -954,32 +937,34 @@ async def upload_document(
             )
         }
 
+    except HTTPException:
+
+        db.rollback()
+        raise
+
     except Exception as error:
 
         db.rollback()
 
-        if file_path.exists():
-            file_path.unlink()
+        if file_created and file_path.exists():
+
+            try:
+                file_path.unlink()
+            except OSError as cleanup_error:
+                print(f"File cleanup warning: {cleanup_error}")
 
         if processing_result:
 
             try:
-
                 delete_document_by_id(
                     processing_result.get("document_id", ""),
                     user.id
                 )
 
             except Exception as cleanup_error:
+                print(f"Vector cleanup warning: {cleanup_error}")
 
-                print(
-                    f"Vector cleanup warning: {cleanup_error}"
-                )
-
-        if isinstance(error, HTTPException):
-            raise
-
-        print(f"Upload processing error: {error}")
+        print(f"Document upload error: {error}")
 
         raise HTTPException(
             status_code=500,
@@ -997,16 +982,41 @@ async def list_documents(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     documents = db.query(Document).filter(
         Document.user_id == user.id
     ).order_by(
         Document.uploaded_at.desc()
     ).all()
+
+    # A document is counted as analyzed after a saved risk/clause
+    # analysis or a completed Document Insights extraction.
+    analysis_document_ids = {
+        row[0]
+        for row in db.query(AnalysisResult.document_id).join(
+            Document,
+            AnalysisResult.document_id == Document.id
+        ).filter(
+            Document.user_id == user.id,
+            AnalysisResult.analysis_type.in_(
+                ["risk_analysis", "clause_analysis"]
+            )
+        ).distinct().all()
+    }
+
+    insights_document_ids = {
+        row[0]
+        for row in db.query(DocumentInsight.document_id).join(
+            Document,
+            DocumentInsight.document_id == Document.id
+        ).filter(
+            Document.user_id == user.id,
+            DocumentInsight.extraction_status == "completed"
+        ).distinct().all()
+    }
+
+    analyzed_document_ids = analysis_document_ids | insights_document_ids
 
     return {
         "success": True,
@@ -1022,6 +1032,7 @@ async def list_documents(
                 "total_pages": doc.total_pages,
                 "total_chunks": doc.total_chunks,
                 "status": doc.status,
+                "analyzed": doc.id in analyzed_document_ids,
                 "uploaded_at": (
                     doc.uploaded_at.isoformat()
                     if doc.uploaded_at
@@ -1040,10 +1051,7 @@ async def search_documents(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     query = db.query(Document).filter(
         Document.user_id == user.id
@@ -1086,10 +1094,7 @@ async def view_document(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     document = get_owned_document(
         db,
@@ -1120,10 +1125,7 @@ async def download_document(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     document = get_owned_document(
         db,
@@ -1150,10 +1152,7 @@ async def summarize_document(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     get_owned_document(
         db,
@@ -1167,18 +1166,23 @@ async def summarize_document(
     )
 
     if not chunks:
-
         raise HTTPException(
             status_code=404,
             detail="No indexed document content found."
         )
 
     document_text = "\n\n".join(
-        chunk["text"]
+        chunk.get("text", "")
         for chunk in chunks
     )
 
     document_text = document_text[:50000]
+
+    if not document_text.strip():
+        raise HTTPException(
+            status_code=404,
+            detail="Document text is empty."
+        )
 
     system_prompt = """
 You are an experienced legal document analysis assistant.
@@ -1223,10 +1227,7 @@ async def extract_document_insights(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     document = get_owned_document(
         db,
@@ -1240,18 +1241,14 @@ async def extract_document_insights(
     )
 
     if not chunks:
-
         raise HTTPException(
             status_code=404,
             detail="No document text available for extraction."
         )
 
-    # STEP 1: BUILD MULTIPLE BATCHES
-
     batches = build_insights_batches(chunks)
 
     if not batches:
-
         raise HTTPException(
             status_code=404,
             detail="No readable document content was found."
@@ -1259,12 +1256,7 @@ async def extract_document_insights(
 
     batch_results = []
 
-    # STEP 2: EXTRACT EACH BATCH
-
-    for batch_number, batch_text in enumerate(
-        batches,
-        start=1
-    ):
+    for batch_number, batch_text in enumerate(batches, start=1):
 
         try:
 
@@ -1275,9 +1267,7 @@ async def extract_document_insights(
             )
 
             if not isinstance(result, dict):
-                raise ValueError(
-                    "Invalid extraction result."
-                )
+                raise ValueError("Invalid extraction result.")
 
             batch_results.append(result)
 
@@ -1295,8 +1285,6 @@ async def extract_document_insights(
                 )
             )
 
-    # STEP 3: CONSOLIDATE BATCH RESULTS
-
     try:
 
         final_insights = await consolidate_all_insights(
@@ -1304,22 +1292,16 @@ async def extract_document_insights(
         )
 
         if not isinstance(final_insights, dict):
-            raise ValueError(
-                "Invalid consolidated insights."
-            )
+            raise ValueError("Invalid consolidated insights.")
 
     except Exception as error:
 
-        print(
-            f"Insights consolidation error: {error}"
-        )
+        print(f"Insights consolidation error: {error}")
 
         raise HTTPException(
             status_code=502,
             detail="Unable to consolidate document insights."
         )
-
-    # STEP 4: ENSURE REQUIRED JSON KEYS EXIST
 
     required_fields = {
         "parties": [],
@@ -1337,8 +1319,6 @@ async def extract_document_insights(
         if key not in final_insights:
             final_insights[key] = default_value
 
-    # STEP 5: SAVE PROCESSING METADATA
-
     final_insights["processing_metadata"] = {
         "total_pages": document.total_pages,
         "total_chunks": len(chunks),
@@ -1349,8 +1329,6 @@ async def extract_document_insights(
         ),
         "extraction_status": "completed"
     }
-
-    # STEP 6: SAVE INSIGHTS IN MYSQL
 
     try:
 
@@ -1385,16 +1363,12 @@ async def extract_document_insights(
 
         db.rollback()
 
-        print(
-            f"Insights database error: {error}"
-        )
+        print(f"Insights database error: {error}")
 
         raise HTTPException(
             status_code=500,
             detail="Unable to save document insights."
         )
-
-    # STEP 7: RETURN DATA TO FRONTEND
 
     return {
         "success": True,
@@ -1411,10 +1385,6 @@ async def extract_document_insights(
     }
 
 
-# =====================================================
-# GET SAVED DOCUMENT INSIGHTS
-# =====================================================
-
 @app.get("/documents/{filename}/insights")
 async def get_document_insights(
     filename: str,
@@ -1422,10 +1392,7 @@ async def get_document_insights(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     document = get_owned_document(
         db,
@@ -1442,6 +1409,7 @@ async def get_document_insights(
         return {
             "success": True,
             "exists": False,
+            "filename": filename,
             "document_id": document.document_id,
             "insights": None,
             "total_pages": document.total_pages,
@@ -1470,10 +1438,6 @@ async def get_document_insights(
     }
 
 
-# =====================================================
-# DELETE SAVED DOCUMENT INSIGHTS
-# =====================================================
-
 @app.delete("/documents/{filename}/insights")
 async def delete_document_insights(
     filename: str,
@@ -1481,10 +1445,7 @@ async def delete_document_insights(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     document = get_owned_document(
         db,
@@ -1498,8 +1459,19 @@ async def delete_document_insights(
 
     if insight:
 
-        db.delete(insight)
-        db.commit()
+        try:
+            db.delete(insight)
+            db.commit()
+
+        except Exception as error:
+
+            db.rollback()
+            print(f"Insights deletion error: {error}")
+
+            raise HTTPException(
+                status_code=500,
+                detail="Unable to delete document insights."
+            )
 
     return {
         "success": True,
@@ -1518,10 +1490,7 @@ async def analyze_document_risk(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     document = get_owned_document(
         db,
@@ -1535,12 +1504,11 @@ async def analyze_document_risk(
     )
 
     document_text = "\n\n".join(
-        chunk["text"]
+        chunk.get("text", "")
         for chunk in chunks
     )[:50000]
 
     if not document_text.strip():
-
         raise HTTPException(
             status_code=404,
             detail="Document content is unavailable."
@@ -1584,10 +1552,11 @@ Return JSON only.
     )
 
     try:
-
         result = parse_json_response(response)
 
-    except Exception:
+    except Exception as error:
+
+        print(f"Risk analysis JSON error: {error}")
 
         raise HTTPException(
             status_code=502,
@@ -1602,12 +1571,26 @@ Return JSON only.
         summary=result.get("summary", "")
     )
 
-    db.add(analysis)
-    db.commit()
+    try:
+
+        db.add(analysis)
+        db.commit()
+        db.refresh(analysis)
+
+    except Exception as error:
+
+        db.rollback()
+        print(f"Risk analysis database error: {error}")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save risk analysis."
+        )
 
     return {
         "success": True,
         "filename": filename,
+        "analysis_id": analysis.id,
         "analysis": result
     }
 
@@ -1623,10 +1606,7 @@ async def analyze_document_clauses(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     document = get_owned_document(
         db,
@@ -1640,12 +1620,12 @@ async def analyze_document_clauses(
     )
 
     document_text = "\n\n".join(
-        f"[Page {chunk['page']}]\n{chunk['text']}"
+        f"[Page {chunk.get('page', 'Unknown')}]\n"
+        f"{chunk.get('text', '')}"
         for chunk in chunks
     )[:50000]
 
     if not document_text.strip():
-
         raise HTTPException(
             status_code=404,
             detail="Document content is unavailable."
@@ -1699,10 +1679,11 @@ Return JSON only.
     )
 
     try:
-
         result = parse_json_response(response)
 
-    except Exception:
+    except Exception as error:
+
+        print(f"Clause analysis JSON error: {error}")
 
         raise HTTPException(
             status_code=502,
@@ -1716,12 +1697,26 @@ Return JSON only.
         summary=result.get("summary", "")
     )
 
-    db.add(analysis)
-    db.commit()
+    try:
+
+        db.add(analysis)
+        db.commit()
+        db.refresh(analysis)
+
+    except Exception as error:
+
+        db.rollback()
+        print(f"Clause analysis database error: {error}")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save clause analysis."
+        )
 
     return {
         "success": True,
         "filename": filename,
+        "analysis_id": analysis.id,
         "analysis": result
     }
 
@@ -1738,10 +1733,7 @@ async def compare_documents(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     first_document = get_owned_document(
         db,
@@ -1756,7 +1748,6 @@ async def compare_documents(
     )
 
     if first_document.id == second_document.id:
-
         raise HTTPException(
             status_code=400,
             detail="Select two different documents."
@@ -1773,14 +1764,20 @@ async def compare_documents(
     )
 
     first_text = "\n\n".join(
-        chunk["text"]
+        chunk.get("text", "")
         for chunk in first_chunks
     )[:25000]
 
     second_text = "\n\n".join(
-        chunk["text"]
+        chunk.get("text", "")
         for chunk in second_chunks
     )[:25000]
+
+    if not first_text.strip() or not second_text.strip():
+        raise HTTPException(
+            status_code=404,
+            detail="One or both documents have no readable content."
+        )
 
     system_prompt = """
 You are a legal contract comparison assistant.
@@ -1827,10 +1824,11 @@ SECOND DOCUMENT:
     )
 
     try:
-
         result = parse_json_response(response)
 
-    except Exception:
+    except Exception as error:
+
+        print(f"Comparison JSON error: {error}")
 
         raise HTTPException(
             status_code=502,
@@ -1848,11 +1846,25 @@ SECOND DOCUMENT:
         summary=result.get("overview", "")
     )
 
-    db.add(analysis)
-    db.commit()
+    try:
+
+        db.add(analysis)
+        db.commit()
+        db.refresh(analysis)
+
+    except Exception as error:
+
+        db.rollback()
+        print(f"Comparison database error: {error}")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to save document comparison."
+        )
 
     return {
         "success": True,
+        "analysis_id": analysis.id,
         "comparison": result
     }
 
@@ -1868,10 +1880,7 @@ async def ask_legal_question(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     filename = question_data.filename
 
@@ -1905,22 +1914,12 @@ async def ask_legal_question(
     context_parts = []
     sources = []
 
-    for index, item in enumerate(
-        retrieved,
-        start=1
-    ):
+    for index, item in enumerate(retrieved, start=1):
 
-        metadata = item["metadata"]
+        metadata = item.get("metadata", {})
 
-        source_name = metadata.get(
-            "source",
-            "Unknown"
-        )
-
-        page = metadata.get(
-            "page",
-            "Unknown"
-        )
+        source_name = metadata.get("source", "Unknown")
+        page = metadata.get("page", "Unknown")
 
         context_parts.append(
             f"""
@@ -1929,21 +1928,19 @@ Document: {source_name}
 Page: {page}
 
 Content:
-{item['text']}
+{item.get('text', '')}
 """
         )
 
-        sources.append(
-            {
-                "filename": source_name,
-                "page": page,
-                "relevance": round(
-                    item["relevance"],
-                    3
-                ),
-                "content": item["text"][:500]
-            }
-        )
+        sources.append({
+            "filename": source_name,
+            "page": page,
+            "relevance": round(
+                float(item.get("relevance", 0)),
+                3
+            ),
+            "content": item.get("text", "")[:500]
+        })
 
     context = "\n\n".join(context_parts)
 
@@ -1997,10 +1994,7 @@ async def get_analysis_history(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     document = get_owned_document(
         db,
@@ -2044,7 +2038,7 @@ def create_pdf_report(
     output_path: Path
 ):
 
-    document = SimpleDocTemplate(
+    pdf_document = SimpleDocTemplate(
         str(output_path),
         pagesize=A4,
         rightMargin=0.7 * inch,
@@ -2056,32 +2050,29 @@ def create_pdf_report(
     styles = getSampleStyleSheet()
 
     story = [
-        Paragraph(title, styles["Title"]),
+        Paragraph(
+            escape(title),
+            styles["Title"]
+        ),
         Spacer(1, 20)
     ]
 
     for line in content.splitlines():
 
-        safe_line = (
-            line.replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
+        if not line.strip():
+            story.append(Spacer(1, 6))
+            continue
+
+        story.append(
+            Paragraph(
+                escape(line),
+                styles["BodyText"]
+            )
         )
 
-        if safe_line.strip():
+        story.append(Spacer(1, 8))
 
-            story.append(
-                Paragraph(
-                    safe_line,
-                    styles["BodyText"]
-                )
-            )
-
-            story.append(
-                Spacer(1, 8)
-            )
-
-    document.build(story)
+    pdf_document.build(story)
 
 
 def create_docx_report(
@@ -2116,10 +2107,7 @@ async def generate_report(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     document = get_owned_document(
         db,
@@ -2127,8 +2115,8 @@ async def generate_report(
         data.filename
     )
 
-    report_type = data.report_type
-    report_format = data.report_format.lower()
+    report_type = data.report_type.strip().lower()
+    report_format = data.report_format.strip().lower()
 
     allowed_types = {
         "summary",
@@ -2138,14 +2126,12 @@ async def generate_report(
     }
 
     if report_type not in allowed_types:
-
         raise HTTPException(
             status_code=400,
             detail="Invalid report type."
         )
 
     if report_format not in {"pdf", "docx"}:
-
         raise HTTPException(
             status_code=400,
             detail="Only PDF and DOCX reports are supported."
@@ -2162,9 +2148,15 @@ async def generate_report(
         )
 
         document_text = "\n\n".join(
-            chunk["text"]
+            chunk.get("text", "")
             for chunk in chunks
         )[:50000]
+
+        if not document_text.strip():
+            raise HTTPException(
+                status_code=404,
+                detail="No document content found."
+            )
 
         content = await generate_ai_response(
             "Create a structured legal document summary.",
@@ -2182,7 +2174,6 @@ async def generate_report(
         ).first()
 
         if not insight:
-
             raise HTTPException(
                 status_code=404,
                 detail="Extract Document Insights before generating this report."
@@ -2193,7 +2184,8 @@ async def generate_report(
         content = json.dumps(
             report_data,
             indent=2,
-            ensure_ascii=False
+            ensure_ascii=False,
+            default=str
         )
 
     else:
@@ -2206,7 +2198,6 @@ async def generate_report(
         ).first()
 
         if not previous_analysis:
-
             raise HTTPException(
                 status_code=404,
                 detail="Run this analysis before generating the report."
@@ -2217,25 +2208,19 @@ async def generate_report(
         content = json.dumps(
             report_data,
             indent=2,
-            ensure_ascii=False
+            ensure_ascii=False,
+            default=str
         )
 
     report_id = uuid.uuid4().hex
-
     output_filename = f"{report_id}.{report_format}"
 
     output_folder = REPORT_DIR / str(user.id)
-
-    output_folder.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    output_folder.mkdir(parents=True, exist_ok=True)
 
     full_path = output_folder / output_filename
 
-    title = (
-        f"{report_type.replace('_', ' ').title()} Report"
-    )
+    title = f"{report_type.replace('_', ' ').title()} Report"
 
     try:
 
@@ -2301,10 +2286,7 @@ async def list_reports(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     reports = db.query(Report).filter(
         Report.user_id == user.id
@@ -2341,10 +2323,7 @@ async def download_report(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     report = db.query(Report).filter(
         Report.id == report_id,
@@ -2352,14 +2331,12 @@ async def download_report(
     ).first()
 
     if not report:
-
         raise HTTPException(
             status_code=404,
             detail="Report not found."
         )
 
     if not report.file_path:
-
         raise HTTPException(
             status_code=404,
             detail="Report file is unavailable."
@@ -2372,14 +2349,12 @@ async def download_report(
     ).resolve()
 
     if report_folder not in path.parents:
-
         raise HTTPException(
             status_code=403,
             detail="Invalid report path."
         )
 
     if not path.is_file():
-
         raise HTTPException(
             status_code=404,
             detail="Report file is missing."
@@ -2402,10 +2377,7 @@ async def remove_document(
     db: Session = Depends(get_db)
 ):
 
-    user = require_user(
-        request,
-        db
-    )
+    user = require_user(request, db)
 
     document = get_owned_document(
         db,
@@ -2415,51 +2387,78 @@ async def remove_document(
 
     path = get_document_path(document)
 
-    # Remove the user's ChromaDB chunks.
-    delete_document(
-        filename,
-        user.id
-    )
+    # Delete the vector data first.
+    try:
 
-    # Remove reports associated with this document.
-    linked_reports = db.query(Report).filter(
-        Report.document_id == document.id,
-        Report.user_id == user.id
-    ).all()
+        delete_document(
+            filename,
+            user.id
+        )
 
-    for report in linked_reports:
+    except Exception as error:
 
-        if report.file_path:
+        print(f"Vector deletion error: {error}")
 
-            report_path = Path(
-                report.file_path
-            ).resolve()
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to remove document search data."
+        )
 
-            report_folder = (
-                REPORT_DIR / str(user.id)
-            ).resolve()
+    try:
 
-            if report_folder in report_path.parents:
+        linked_reports = db.query(Report).filter(
+            Report.document_id == document.id,
+            Report.user_id == user.id
+        ).all()
 
-                if report_path.is_file():
-                    report_path.unlink()
+        for report in linked_reports:
 
-        db.delete(report)
+            if report.file_path:
 
-    # Remove saved insights and analysis history.
-    db.query(DocumentInsight).filter(
-        DocumentInsight.document_id == document.id
-    ).delete(synchronize_session=False)
+                report_path = Path(
+                    report.file_path
+                ).resolve()
 
-    db.query(AnalysisResult).filter(
-        AnalysisResult.document_id == document.id
-    ).delete(synchronize_session=False)
+                report_folder = (
+                    REPORT_DIR / str(user.id)
+                ).resolve()
 
-    db.delete(document)
-    db.commit()
+                if report_folder in report_path.parents:
 
-    if path.exists():
-        path.unlink()
+                    if report_path.is_file():
+                        report_path.unlink()
+
+            db.delete(report)
+
+        db.query(DocumentInsight).filter(
+            DocumentInsight.document_id == document.id
+        ).delete(synchronize_session=False)
+
+        db.query(AnalysisResult).filter(
+            AnalysisResult.document_id == document.id
+        ).delete(synchronize_session=False)
+
+        db.delete(document)
+        db.commit()
+
+    except Exception as error:
+
+        db.rollback()
+
+        print(f"Document database deletion error: {error}")
+
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to delete document records."
+        )
+
+    try:
+
+        if path.exists():
+            path.unlink()
+
+    except OSError as error:
+        print(f"Document file cleanup warning: {error}")
 
     return {
         "success": True,
@@ -2474,7 +2473,11 @@ async def remove_document(
 @app.get("/health")
 async def health_check():
 
-    database_status = check_database_connection()
+    try:
+        database_status = check_database_connection()
+    except Exception as error:
+        print(f"Database health check error: {error}")
+        database_status = False
 
     try:
 

@@ -177,18 +177,19 @@ document.addEventListener("DOMContentLoaded", () => {
 
             documents = Array.isArray(data)
                 ? data
-                : (data.documents || []);
+                : (Array.isArray(data.documents) ? data.documents : []);
 
             documentSelect.innerHTML = `
                 <option value="">Select a document</option>
             `;
 
             documents.forEach(document => {
-                if (!document.filename) return;
+                const filename = document.filename || document.stored_filename || document.original_filename;
+                if (!filename) return;
 
-                const option = document.createElement("option");
+                const option = window.document.createElement("option");
 
-                option.value = document.filename;
+                option.value = filename;
 
                 option.textContent =
                     document.original_filename ||
@@ -201,10 +202,12 @@ document.addEventListener("DOMContentLoaded", () => {
             });
 
             if (documents.length === 0) {
+                documentSelect.innerHTML = '<option value="">No documents uploaded yet</option>';
                 showStatus(
-                    "No documents found. Upload a document first.",
+                    "No documents found. Upload a PDF or DOCX document from the Dashboard first.",
                     "info"
                 );
+                showEmptyState();
             } else {
                 clearStatus();
             }
@@ -215,9 +218,10 @@ document.addEventListener("DOMContentLoaded", () => {
             `;
 
             showStatus(
-                "Unable to load documents: " + error.message,
+                "Unable to load documents. Please refresh the page or return to Dashboard. " + error.message,
                 "error"
             );
+            documents = [];
         }
 
         updateButtonStates();

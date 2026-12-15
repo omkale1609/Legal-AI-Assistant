@@ -5,7 +5,7 @@ from io import BytesIO
 from pathlib import Path
 
 import chromadb
-import fitz
+import pymupdf
 import pytesseract
 
 from PIL import Image
@@ -229,7 +229,7 @@ def extract_pdf_pages(file_content: bytes):
     extracted_pages = []
 
     try:
-        pdf_document = fitz.open(
+        pdf_document = pymupdf.open(
             stream=file_content,
             filetype="pdf"
         )
@@ -271,7 +271,7 @@ def extract_pdf_pages(file_content: bytes):
                     # Render PDF page into an image.
                     scale = OCR_DPI / 72
 
-                    matrix = fitz.Matrix(
+                    matrix = pymupdf.Matrix(
                         scale,
                         scale
                     )

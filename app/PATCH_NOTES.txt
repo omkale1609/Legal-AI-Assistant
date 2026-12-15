@@ -1,0 +1,28 @@
+LEGAL AI ASSISTANT - UPDATED EXISTING FILES
+
+Files updated:
+- main.py
+- templates/index.html
+- static/css/style.css
+- static/js/script.js
+
+Changes:
+1. Dashboard statistics now show Total Documents, Analyzed, and Pending.
+2. Analyzed status is based on saved risk analysis, clause analysis, or completed Document Insights.
+3. Document Library is opened as a separate workspace from the sidebar.
+4. Dashboard order is stats, upload, chatbot, four AI feature cards, then comparison/reports cards.
+5. Four AI feature cards use four columns on wide desktop screens and adapt responsively.
+6. Chatbot controls remain disabled until at least one document is uploaded.
+7. After upload, the uploaded document is selected automatically (existing upload flow retained).
+8. Report type values now match the backend accepted values.
+9. Existing authentication, document APIs, analysis APIs, and report endpoints were retained.
+
+Installation:
+Copy the contents of this archive into the existing app/ folder, allowing these four files to be replaced. Keep all other project files and folders (including database/, security.py, and requirements files) unchanged.
+
+Validation performed:
+- JavaScript syntax check passed.
+- main.py Python compile check passed.
+- Jinja template syntax checks passed.
+
+The full FastAPI application was not launched in this environment, so database/API runtime behavior still needs to be verified in the user's local project.
