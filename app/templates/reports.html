@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Reports | Legal AI Assistant{% endblock %}
+{% block page_heading %}Reports{% endblock %}
+{% block page_description %}Generate, view and download your legal document reports.{% endblock %}
+
+{% block content %}
+<section class="reports-page">
+    <div class="workspace-heading">
+        <a href="/" class="btn btn-outline">
+            <i class="fa-solid fa-arrow-left"></i>
+            Back to Dashboard
+        </a>
+        <div>
+            <span class="section-eyebrow">REPORT MANAGEMENT</span>
+            <h2>Generate Reports</h2>
+            <p>Create downloadable reports for your legal documents.</p>
+        </div>
+    </div>
+
+    <div class="result-panel">
+        <div class="result-panel-heading">
+            <h3>Generate New Report</h3>
+        </div>
+
+        <form id="reportForm">
+            <div class="form-group">
+                <label for="reportDocumentSelect">Select Document</label>
+                <select id="reportDocumentSelect" required>
+                    <option value="">Loading documents...</option>
+                </select>
+            </div>
+
+            <div class="form-grid">
+                <div class="form-group">
+                    <label for="reportType">Report Type</label>
+                    <select id="reportType" required>
+                        <option value="summary">Summary Report</option>
+                        <option value="risk_analysis">Risk Analysis Report</option>
+                        <option value="clause_analysis">Clause Analysis Report</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="reportFormat">Report Format</label>
+                    <select id="reportFormat" required>
+                        <option value="pdf">PDF</option>
+                        <option value="docx">Word Document</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit" id="generateReportButton" class="btn btn-primary">
+                <i class="fa-solid fa-file-export"></i>
+                Generate Report
+            </button>
+        </form>
+
+        <div id="reportStatus" class="status-message" hidden></div>
+    </div>
+
+    <div class="result-panel report-history-panel">
+        <div class="result-panel-heading">
+            <h3>Generated Reports</h3>
+            <button type="button" id="refreshReportsButton" class="btn btn-outline">
+                <i class="fa-solid fa-rotate"></i>
+                Refresh
+            </button>
+        </div>
+        <div id="reportHistory">
+            <div class="empty-state"><p>Loading reports...</p></div>
+        </div>
+    </div>
+</section>
+{% endblock %}

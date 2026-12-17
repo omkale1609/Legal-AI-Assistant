@@ -629,6 +629,27 @@ async def home(
     )
 
 
+@app.get("/reports-page", response_class=HTMLResponse)
+async def reports_page(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    user = get_current_user(request, db)
+
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    return templates.TemplateResponse(
+        request=request,
+        name="reports.html",
+        context={
+            "request": request,
+            "app_name": APP_NAME,
+            "user": user
+        }
+    )
+
+
 @app.get("/register", response_class=HTMLResponse)
 async def register_page(
     request: Request,
@@ -1732,109 +1753,66 @@ async def compare_documents(
     request: Request,
     db: Session = Depends(get_db)
 ):
-
     user = require_user(request, db)
 
-    first_document = get_owned_document(
-        db,
-        user.id,
-        comparison.first_filename
-    )
-
-    second_document = get_owned_document(
-        db,
-        user.id,
-        comparison.second_filename
-    )
+    first_document = get_owned_document(db, user.id, comparison.first_filename)
+    second_document = get_owned_document(db, user.id, comparison.second_filename)
 
     if first_document.id == second_document.id:
-        raise HTTPException(
-            status_code=400,
-            detail="Select two different documents."
-        )
+        raise HTTPException(status_code=400, detail="Select two different documents.")
 
-    first_chunks = retrieve_all_document_chunks(
-        first_document.filename,
-        user.id
-    )
-
-    second_chunks = retrieve_all_document_chunks(
-        second_document.filename,
-        user.id
-    )
+    first_chunks = retrieve_all_document_chunks(first_document.filename, user.id)
+    second_chunks = retrieve_all_document_chunks(second_document.filename, user.id)
 
     first_text = "\n\n".join(
-        chunk.get("text", "")
+        str(chunk.get("text") or chunk.get("content") or "")
         for chunk in first_chunks
-    )[:25000]
-
+    ).strip()
     second_text = "\n\n".join(
-        chunk.get("text", "")
+        str(chunk.get("text") or chunk.get("content") or "")
         for chunk in second_chunks
-    )[:25000]
+    ).strip()
 
-    if not first_text.strip() or not second_text.strip():
+    if not first_text or not second_text:
         raise HTTPException(
             status_code=404,
-            detail="One or both documents have no readable content."
+            detail="One or both documents have no readable indexed text. Re-upload the document and try again."
         )
 
-    system_prompt = """
-You are a legal contract comparison assistant.
+    # Keep the combined prompt within a practical context budget.
+    first_text = first_text[:14000]
+    second_text = second_text[:14000]
 
-Return valid JSON:
-
-{
-  "overview": "",
-  "similarities": [],
-  "differences": [
-    {
-      "topic": "",
-      "first_document": "",
-      "second_document": "",
-      "impact": ""
-    }
-  ],
-  "changed_terms": [],
-  "added_terms": [],
-  "removed_terms": [],
-  "financial_differences": [],
-  "date_differences": [],
-  "important_observations": []
-}
-
-Distinguish actual changes from information
-that is simply absent in one document.
-
-Do not invent differences.
-Return JSON only.
+    system_prompt = """You are an experienced legal document comparison assistant.
+Compare the two supplied documents carefully. Use ONLY information present in the documents.
+Do not invent clauses, dates, amounts, or differences. If a detail is absent, say 'Not stated'.
+Return concise, valid Markdown (not JSON) using exactly these headings:
+## Overview
+## Key Differences
+Use a Markdown table with columns: Topic | Document 1 | Document 2 | Legal/Practical Impact.
+## Similarities
+## Changed, Added or Removed Terms
+## Financial and Date Differences
+## Important Observations
+If there are no items in a section, state that none were identified.
 """
 
     response = await generate_ai_response(
         system_prompt,
-        f"""
-FIRST DOCUMENT:
-
+        f"""DOCUMENT 1 — {first_document.original_filename}:
 {first_text}
 
-SECOND DOCUMENT:
-
+DOCUMENT 2 — {second_document.original_filename}:
 {second_text}
-"""
+
+Compare the documents and follow the required Markdown structure.""",
+        temperature=0.1
     )
 
-    try:
-        result = parse_json_response(response)
+    if not response or not response.strip():
+        raise HTTPException(status_code=502, detail="The AI returned an empty comparison. Please try again.")
 
-    except Exception as error:
-
-        print(f"Comparison JSON error: {error}")
-
-        raise HTTPException(
-            status_code=502,
-            detail="Invalid document comparison response."
-        )
-
+    result = response.strip()
     analysis = AnalysisResult(
         document_id=first_document.id,
         analysis_type="document_comparison",
@@ -1843,28 +1821,23 @@ SECOND DOCUMENT:
             "second_document": second_document.original_filename,
             "comparison": result
         },
-        summary=result.get("overview", "")
+        summary=result[:1000]
     )
 
     try:
-
         db.add(analysis)
         db.commit()
         db.refresh(analysis)
-
     except Exception as error:
-
         db.rollback()
         print(f"Comparison database error: {error}")
-
-        raise HTTPException(
-            status_code=500,
-            detail="Unable to save document comparison."
-        )
+        raise HTTPException(status_code=500, detail="Unable to save document comparison.")
 
     return {
         "success": True,
         "analysis_id": analysis.id,
+        "first_document": first_document.original_filename,
+        "second_document": second_document.original_filename,
         "comparison": result
     }
 
@@ -2121,8 +2094,7 @@ async def generate_report(
     allowed_types = {
         "summary",
         "risk_analysis",
-        "clause_analysis",
-        "document_insights"
+        "clause_analysis"
     }
 
     if report_type not in allowed_types:
@@ -2166,27 +2138,6 @@ async def generate_report(
         report_data = {
             "summary": content
         }
-
-    elif report_type == "document_insights":
-
-        insight = db.query(DocumentInsight).filter(
-            DocumentInsight.document_id == document.id
-        ).first()
-
-        if not insight:
-            raise HTTPException(
-                status_code=404,
-                detail="Extract Document Insights before generating this report."
-            )
-
-        report_data = insight.insights or {}
-
-        content = json.dumps(
-            report_data,
-            indent=2,
-            ensure_ascii=False,
-            default=str
-        )
 
     else:
 

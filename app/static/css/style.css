@@ -2329,3 +2329,48 @@ textarea:focus-visible {
         font-size: 20px;
     }
 }
+
+
+/* =====================================================
+   SEPARATE REPORTS PAGE
+===================================================== */
+.reports-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.reports-page .workspace-heading {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.reports-page .result-panel {
+    background: var(--surface, #ffffff);
+    border: 1px solid var(--border, #eadde0);
+    border-radius: 14px;
+    padding: 24px;
+}
+
+.reports-page #reportForm {
+    display: grid;
+    gap: 18px;
+}
+
+.reports-page #reportDocumentSelect,
+.reports-page #reportType,
+.reports-page #reportFormat {
+    width: 100%;
+}
+
+.reports-page .report-history-panel {
+    overflow: hidden;
+}
+
+@media (max-width: 640px) {
+    .reports-page .result-panel {
+        padding: 16px;
+    }
+}

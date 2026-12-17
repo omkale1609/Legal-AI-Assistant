@@ -40,8 +40,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "summary-page",
         "clause-page",
         "risk-page",
-        "comparison-page",
-        "reports-page"
+        "comparison-page"
     ];
 
     // --------------------------------------------------
@@ -224,6 +223,22 @@ document.addEventListener("DOMContentLoaded", () => {
         return data;
     }
 
+    function renderComparison(value) {
+        if (typeof value === "string") return renderMarkdown(value);
+        if (!value || typeof value !== "object") {
+            return renderMarkdown(String(value ?? "No comparison result returned."));
+        }
+
+        const list = (items) => Array.isArray(items) && items.length
+            ? `<ul>${items.map(item => `<li>${escapeHTML(typeof item === "object" ? Object.entries(item).map(([k,v]) => `${k}: ${v}`).join(" — ") : item)}</li>`).join("")}</ul>`
+            : '<p class="analysis-empty">None identified.</p>';
+        const differences = Array.isArray(value.differences) ? value.differences : [];
+        const differenceHtml = differences.length
+            ? differences.map((item, index) => `<article class="analysis-result-item"><h3>${index + 1}. ${escapeHTML(item.topic || "Difference")}</h3><p><b>Document 1:</b> ${escapeHTML(item.first_document || "Not specified")}</p><p><b>Document 2:</b> ${escapeHTML(item.second_document || "Not specified")}</p><p><b>Impact:</b> ${escapeHTML(item.impact || "Not specified")}</p></article>`).join("")
+            : '<p class="analysis-empty">No differences identified.</p>';
+        return `<section class="analysis-card"><h2>Comparison Overview</h2><p>${escapeHTML(value.overview || "No overview returned.")}</p></section><section class="analysis-card"><h2>Key Differences</h2>${differenceHtml}</section><section class="analysis-card"><h2>Similarities</h2>${list(value.similarities)}</section><section class="analysis-card"><h2>Changed Terms</h2>${list(value.changed_terms)}</section><section class="analysis-card"><h2>Added Terms</h2>${list(value.added_terms)}</section><section class="analysis-card"><h2>Removed Terms</h2>${list(value.removed_terms)}</section><section class="analysis-card"><h2>Financial Differences</h2>${list(value.financial_differences)}</section><section class="analysis-card"><h2>Date Differences</h2>${list(value.date_differences)}</section><section class="analysis-card"><h2>Important Observations</h2>${list(value.important_observations)}</section>`;
+    }
+
     // --------------------------------------------------
     // WORKSPACE NAVIGATION
     // --------------------------------------------------
@@ -321,11 +336,6 @@ document.addEventListener("DOMContentLoaded", () => {
                     return;
                 }
 
-                if (sectionId === "reports-section") {
-                    event.preventDefault();
-                    showDashboardPage("reports-page");
-                    return;
-                }
 
                 event.preventDefault();
                 showDashboardPage();
@@ -1062,7 +1072,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 ]);
 
                 if (output) {
-                    output.innerHTML = renderMarkdown(result);
+                    output.innerHTML = renderComparison(result);
                 }
 
                 showStatus(
@@ -1364,7 +1374,11 @@ document.addEventListener("DOMContentLoaded", () => {
     updateSelectedDocumentUI();
     updateChatAvailability();
     loadDocuments();
-    loadReportHistory();
+
+    // Report history is fetched only on the dedicated Reports page.
+    if ($("reportHistory")) {
+        loadReportHistory();
+    }
 
     // Restore workspace from URL hash when appropriate.
     const initialHash = window.location.hash.replace("#", "");

@@ -488,67 +488,19 @@ Manage, analyze and understand your legal documents with AI.
             </article>
 
 
-            <!-- DOCUMENT INSIGHTS -->
+            <!-- DOCUMENT COMPARISON -->
             <article class="tool-card">
 
                 <div class="tool-card-icon">
-                    <i class="fa-solid fa-lightbulb"></i>
-                </div>
-
-                <h3>Document Insights</h3>
-
-                <p>
-                    Extract parties, dates, payment amounts,
-                    responsibilities and deadlines.
-                </p>
-
-                <a href="/insights"
-                   class="btn btn-outline">
-
-                    Open Insights
-                    <i class="fa-solid fa-arrow-right"></i>
-
-                </a>
-
-            </article>
-
-        </div>
-
-    </section>
-
-
-    <!-- ==========================================
-         COMPARISON AND REPORTS
-    =========================================== -->
-
-    <section class="dashboard-secondary-links"
-             id="dashboard-secondary-links">
-
-        <div class="section-heading">
-
-            <div>
-                <span class="section-eyebrow">DOCUMENT MANAGEMENT</span>
-                <h2>More Tools</h2>
-                <p>Compare legal documents and generate reports.</p>
-            </div>
-
-        </div>
-
-        <div class="secondary-tool-grid">
-
-            <article class="secondary-tool-card">
-
-                <div class="secondary-tool-icon">
                     <i class="fa-solid fa-code-compare"></i>
                 </div>
 
-                <div>
-                    <h3>Document Comparison</h3>
-                    <p>
-                        Compare two legal documents and identify
-                        differences in their terms and clauses.
-                    </p>
-                </div>
+                <h3>Document Comparison</h3>
+
+                <p>
+                    Compare two legal documents and identify
+                    differences in their terms and clauses.
+                </p>
 
                 <button type="button"
                         data-page="comparison-page"
@@ -561,34 +513,35 @@ Manage, analyze and understand your legal documents with AI.
 
             </article>
 
+        </div>
 
+    </section>
+
+    <!-- REPORTS: OPENS AS A SEPARATE PAGE -->
+    <section class="dashboard-secondary-links" id="dashboard-reports-link">
+        <div class="section-heading">
+            <div>
+                <span class="section-eyebrow">REPORT MANAGEMENT</span>
+                <h2>Reports</h2>
+                <p>Generate, view and download your legal document reports.</p>
+            </div>
+        </div>
+
+        <div class="secondary-tool-grid">
             <article class="secondary-tool-card">
-
                 <div class="secondary-tool-icon">
                     <i class="fa-solid fa-file-pdf"></i>
                 </div>
-
                 <div>
-                    <h3>Reports</h3>
-                    <p>
-                        Generate and download structured
-                        legal document analysis reports.
-                    </p>
+                    <h3>Legal Document Reports</h3>
+                    <p>Create professional PDF and Word reports from your document analysis.</p>
                 </div>
-
-                <button type="button"
-                        data-page="reports-page"
-                        class="btn btn-outline page-open-button">
-
+                <a href="/reports-page" class="btn btn-outline">
                     Open Reports
                     <i class="fa-solid fa-arrow-right"></i>
-
-                </button>
-
+                </a>
             </article>
-
         </div>
-
     </section>
 
 </div>
@@ -837,142 +790,5 @@ Manage, analyze and understand your legal documents with AI.
 
 </section>
 
-
-<!-- ==========================================
-     REPORTS WORKSPACE
-=========================================== -->
-
-<section class="workspace-page"
-         id="reports-page"
-         hidden>
-
-    <div class="workspace-heading">
-
-        <button type="button" class="btn btn-outline back-dashboard">
-            <i class="fa-solid fa-arrow-left"></i>
-            Dashboard
-        </button>
-
-        <div>
-            <span class="section-eyebrow">REPORT MANAGEMENT</span>
-            <h2>Generate Reports</h2>
-            <p>Create downloadable reports for your legal documents.</p>
-        </div>
-
-    </div>
-
-    <div class="result-panel">
-
-        <div class="result-panel-heading">
-            <h3>Generate New Report</h3>
-        </div>
-
-        <form id="reportForm">
-
-            <div class="form-group">
-
-                <label for="reportDocumentSelect">
-                    Select Document
-                </label>
-
-                <select id="reportDocumentSelect" required>
-                    <option value="">Select a document</option>
-                </select>
-
-            </div>
-
-            <div class="form-grid">
-
-                <div class="form-group">
-
-                    <label for="reportType">
-                        Report Type
-                    </label>
-
-                    <select id="reportType">
-
-                        <option value="summary">
-                            Summary Report
-                        </option>
-
-                        <option value="risk_analysis">
-                            Risk Analysis Report
-                        </option>
-
-                        <option value="clause_analysis">
-                            Clause Analysis Report
-                        </option>
-
-                        <option value="document_insights">
-                            Document Insights Report
-                        </option>
-
-                    </select>
-
-                </div>
-
-                <div class="form-group">
-
-                    <label for="reportFormat">
-                        Report Format
-                    </label>
-
-                    <select id="reportFormat">
-
-                        <option value="pdf">PDF</option>
-                        <option value="docx">Word Document</option>
-
-                    </select>
-
-                </div>
-
-            </div>
-
-            <button type="submit"
-                    id="generateReportButton"
-                    class="btn btn-primary">
-
-                <i class="fa-solid fa-file-export"></i>
-                Generate Report
-
-            </button>
-
-        </form>
-
-        <div id="reportStatus"
-             class="status-message"
-             hidden></div>
-
-    </div>
-
-
-    <div class="result-panel report-history-panel">
-
-        <div class="result-panel-heading">
-
-            <h3>Generated Reports</h3>
-
-            <button type="button"
-                    id="refreshReportsButton"
-                    class="btn btn-outline">
-
-                <i class="fa-solid fa-rotate"></i>
-                Refresh
-
-            </button>
-
-        </div>
-
-        <div id="reportHistory">
-
-            <div class="empty-state">
-                <p>Loading reports...</p>
-            </div>
-
-        </div>
-
-    </div>
-
-</section>
 
 {% endblock %}
